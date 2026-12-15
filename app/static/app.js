@@ -96,6 +96,8 @@ var I18N = {
     wentWrong: "Something went wrong.",
     couldntLoad: "Couldn't load the log.",
     couldntRead: "Couldn't read the photo.",
+    photoType: "This photo couldn't be opened. Use a JPEG or PNG, or take the picture with the camera button.",
+    savedHere: "Saved {name} in this browser.",
     uploadLimit: "Upload up to 8 photos at a time.",
     unknown: "Unknown creature",
     notInLog: "Not in your log yet",
@@ -198,6 +200,8 @@ var I18N = {
     wentWrong: "Algo deu errado.",
     couldntLoad: "Não deu para carregar o registro.",
     couldntRead: "Não deu para ler a foto.",
+    photoType: "Não deu para abrir esta foto. Use JPEG ou PNG, ou tire a foto com o botão da câmera.",
+    savedHere: "{name} salvo neste navegador.",
     uploadLimit: "Envie até 8 fotos por vez.",
     unknown: "Criatura desconhecida",
     notInLog: "Ainda não está no registro",
@@ -510,8 +514,138 @@ function paceLine(summary) {
   return tf("paceMany", vars);
 }
 
+function localRuns() {
+  try {
+    var raw = localStorage.getItem("bounty-local-runs");
+    var list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function rememberLocal(card) {
+  var list = localRuns();
+  list.unshift({
+    localId: "local-" + Date.now(),
+    creature: card.creature,
+    difficulty: card.difficulty || "",
+    kills: card.kills,
+    killsRequired: card.killsRequired,
+    minutes: card.minutes,
+    xpPerHour: card.xpPerHour,
+    rewardXp: card.rewardXp,
+    monsters: card.monsters || [],
+    createdAt: new Date().toISOString()
+  });
+  localStorage.setItem("bounty-local-runs", JSON.stringify(list.slice(0, 40)));
+}
+
+function samplesOf(item) {
+  var samples = [];
+  (item.runs || []).forEach(function (run) {
+    var got = run.owns === false ? run.paceKills : run.kills;
+    if (got && run.minutes) {
+      samples.push({
+        minutes: run.minutes,
+        kills: got,
+        xpPerHour: run.xpPerHour,
+        killsRequired: run.owns === false ? null : run.killsRequired,
+        rewardXp: run.owns === false ? null : run.rewardXp
+      });
+    }
+  });
+  return samples;
+}
+
+function rebuildSummary(item) {
+  if (!window.BountyRead) return;
+  item.summary = BountyRead.project(samplesOf(item));
+}
+
+function creatureNamed(name) {
+  var key = (name || "").toLowerCase();
+  return creatures.filter(function (item) { return item.creature.toLowerCase() === key; })[0] || null;
+}
+
+function ensureCreature(name) {
+  var item = creatureNamed(name);
+  if (item) return item;
+  item = { creature: name, difficulty: null, latest: "", summary: {}, runs: [] };
+  creatures.unshift(item);
+  return item;
+}
+
+function addStoredRun(run) {
+  if (!run || !run.creature) return;
+  var item = ensureCreature(run.creature);
+  if (run.createdAt && run.createdAt > (item.latest || "")) item.latest = run.createdAt;
+  if (run.difficulty) item.difficulty = run.difficulty;
+  item.runs.unshift({
+    id: run.localId,
+    creature: run.creature,
+    difficulty: run.difficulty,
+    kills: run.kills,
+    killsRequired: run.killsRequired,
+    minutes: run.minutes,
+    xpPerHour: run.xpPerHour,
+    rewardXp: run.rewardXp,
+    monsters: run.monsters || [],
+    createdAt: run.createdAt,
+    owns: true,
+    paceKills: run.kills,
+    local: true
+  });
+  (run.monsters || []).forEach(function (monster) {
+    if (!monster.name || monster.name.toLowerCase() === run.creature.toLowerCase()) return;
+    var other = ensureCreature(monster.name);
+    if (run.createdAt && run.createdAt > (other.latest || "")) other.latest = run.createdAt;
+    other.runs.unshift({
+      id: run.localId,
+      creature: run.creature,
+      minutes: run.minutes,
+      xpPerHour: run.xpPerHour,
+      monsters: run.monsters || [],
+      createdAt: run.createdAt,
+      owns: false,
+      paceKills: monster.kills,
+      local: true
+    });
+    rebuildSummary(other);
+  });
+  rebuildSummary(item);
+}
+
+function foldLocalRuns() {
+  localRuns().slice().reverse().forEach(addStoredRun);
+  creatures.sort(function (a, b) { return (b.latest || "").localeCompare(a.latest || ""); });
+  creatures.sort(function (a, b) {
+    return ((a.summary && a.summary.taskKills) ? 0 : 1) - ((b.summary && b.summary.taskKills) ? 0 : 1);
+  });
+}
+
+function readContext() {
+  return {
+    names: creatures.map(function (item) { return item.creature; }),
+    runsFor: function (name) {
+      var item = creatureNamed(name);
+      if (!item) return [];
+      return (item.runs || []).filter(function (run) { return run.owns !== false; }).map(function (run) {
+        return {
+          minutes: run.minutes,
+          kills: run.kills,
+          xpPerHour: run.xpPerHour,
+          killsRequired: run.killsRequired,
+          rewardXp: run.rewardXp
+        };
+      });
+    }
+  };
+}
+
 function applyCreatures(body) {
   creatures = body.creatures || [];
+  if (!live) foldLocalRuns();
   if (selected) {
     var still = creatures.filter(function (item) { return item.creature === selected; })[0];
     if (!still && creatures[0]) selected = creatures[0].creature;
@@ -840,6 +974,15 @@ function answerCard(card, index) {
   save.addEventListener("click", function () {
     readCard(card, article);
     save.disabled = true;
+    if (!live) {
+      rememberLocal(card);
+      selected = card.creature;
+      pending.splice(index, 1);
+      renderAnswers();
+      setStatus(tf("savedHere", { name: card.creature }), true);
+      loadCreatures();
+      return;
+    }
     api("/api/runs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -946,6 +1089,14 @@ function pickMonster(card, monster, article) {
 function scheduleEstimate(card, verdict) {
   window.clearTimeout(card._timer);
   card._timer = window.setTimeout(function () {
+    if (!live && window.BountyRead) {
+      var copy = Object.assign({}, card);
+      BountyRead.decorate(copy, readContext());
+      card.estimate = copy.estimate;
+      if (copy.renamedFrom) card.renamedFrom = copy.renamedFrom;
+      fillVerdict(verdict, card);
+      return;
+    }
     var params = new URLSearchParams();
     params.set("creature", card.creature || "");
     params.set("kills", card.killsRequired != null ? String(card.killsRequired) : "");
@@ -1019,17 +1170,54 @@ function fillVerdict(verdict, card) {
   );
 }
 
-function upload(fileList) {
-  if (!live) {
-    setStatus(t("dropSavedSub"));
+function finishRead(cards) {
+  (cards || []).forEach(function (card) {
+    card.taskCreature = card.creature;
+    pending.unshift(card);
+  });
+  renderAnswers();
+  if (answersEl.firstChild) answersEl.firstChild.scrollIntoView({ behavior: "smooth", block: "start" });
+  var first = (cards || []).filter(function (card) { return card.creature; })[0] || (cards && cards[0]);
+  if (first && first.estimate && first.estimate.estMinutes) {
+    setStatus(tf("statusTime", { name: first.creature, time: formatMinutes(first.estimate.estMinutes) }), true);
+  } else if (first && first.creature) {
+    setStatus(tf("statusMissing", { name: first.creature }), true);
+  }
+}
+
+function readInBrowser(files) {
+  drop.classList.add("busy");
+  dropMode = "reading";
+  refreshChrome();
+  setStatus(t("dropReading"));
+  return BountyRead.readFiles(files, readContext(), {
+    onProgress: function (message) {
+      if (message && message.status === "recognizing text" && message.progress) {
+        setStatus(t("dropReading") + " " + Math.round(message.progress * 100) + "%");
+      }
+    }
+  }).then(function (cards) {
+    finishRead(cards);
+  }).catch(function (err) {
+    setStatus(err && err.name === "PhotoType" ? t("photoType") : t("couldntRead"));
+  }).then(function () {
+    drop.classList.remove("busy");
+    dropMode = "ready";
+    refreshChrome();
     fileInput.value = "";
     cameraInput.value = "";
-    return;
-  }
+  });
+}
+
+function upload(fileList) {
   var files = Array.prototype.slice.call(fileList || []);
   if (!files.length) return;
   if (files.length > 8) {
     setStatus(t("uploadLimit"));
+    return;
+  }
+  if (!live) {
+    readInBrowser(files);
     return;
   }
   var body = new FormData();
@@ -1044,19 +1232,7 @@ function upload(fileList) {
       return payload;
     });
   }).then(function (payload) {
-    (payload.cards || []).forEach(function (card) {
-      card.taskCreature = card.creature;
-      pending.unshift(card);
-    });
-    renderAnswers();
-    if (answersEl.firstChild) answersEl.firstChild.scrollIntoView({ behavior: "smooth", block: "start" });
-    var first = payload.cards && payload.cards[0];
-    if (first && first.estimate && first.estimate.estMinutes) {
-      var summary = first.estimate;
-      setStatus(tf("statusTime", { name: first.creature, time: formatMinutes(summary.estMinutes) }), true);
-    } else if (first && first.creature) {
-      setStatus(tf("statusMissing", { name: first.creature }), true);
-    }
+    finishRead(payload.cards || []);
   }).catch(function (err) {
     setStatus(err.message);
   }).then(function () {
@@ -1076,11 +1252,9 @@ function onPicked(event) {
 fileInput.addEventListener("change", onPicked);
 cameraInput.addEventListener("change", onPicked);
 document.getElementById("choose").addEventListener("click", function () {
-  if (!live) return;
   fileInput.click();
 });
 document.getElementById("snap").addEventListener("click", function () {
-  if (!live) return;
   cameraInput.click();
 });
 

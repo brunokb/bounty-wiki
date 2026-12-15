@@ -61,16 +61,17 @@ LOOT_WORDS = (
 )
 
 NUM = re.compile(r"\d{1,3}(?:[,.]\d{3})+[kK]?|\d+[kK]")
-KILL_FRAC = re.compile(r"(\d[\d,]*)\s*/\s*(\d[\d,]*)\s*kills", re.I)
+KILL_FRAC = re.compile(r"(\d[\d.,]*)\s*/\s*(\d[\d.,]*)\s*k[ils1]{2,}", re.I)
 TIME = re.compile(r"(\d{1,2}):(\d{2})")
 MONSTER = re.compile(
-    r"(\d+)\s*[xXkK]\s+([A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){0,3})"
+    r"(\d+)\s*[xXkKN\u00d7\u2715]\s*([0-9]?[A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){0,3})"
 )
 SMALL_WORDS = {"of", "the", "and"}
 
 
 def normalize_name(name):
-    name = re.sub(r"\s+", " ", (name or "")).strip(" .-|:")
+    name = (name or "").translate(str.maketrans("5018", "SOIB"))
+    name = re.sub(r"\s+", " ", name).strip(" .-|:")
     name = re.sub(r"\b1ks\b", "Iks", name, flags=re.I)
     parts = []
     for i, word in enumerate(name.split(" ")):
@@ -126,9 +127,12 @@ def parse_number(raw):
     kilo = text[-1] in "kK"
     if kilo:
         text = text[:-1]
-    text = text.replace(",", "")
-    if text.count(".") > 0 and re.fullmatch(r"\d{1,3}(\.\d{3})+", text):
-        text = text.replace(".", "")
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", text):
+        text = text.replace(",", "").replace(".", "")
+    else:
+        text = text.replace(",", "")
+        if text.count(".") > 0 and re.fullmatch(r"\d{1,3}(\.\d{3})+", text):
+            text = text.replace(".", "")
     if not text.isdigit():
         return None
     value = int(text)
@@ -208,8 +212,8 @@ def _monsters(lines):
     end = len(lines)
     for i, line in enumerate(lines):
         low = line["text"].lower()
-        if start is None and "killed monster" in low:
-            start = i + 1
+        if start is None and ("killed monster" in low or "monsters" in low):
+            start = i
         elif start is not None and (
             "looted" in low
             or "lonted" in low
@@ -258,9 +262,9 @@ def _task_creature(lines, kill_index):
 
 def _difficulty(lines):
     for line in lines:
-        word = line["text"].strip(" .:")
-        if word.casefold() in DIFFICULTIES and len(word.split()) == 1:
-            return word[:1].upper() + word[1:].lower()
+        for word in re.split(r"[^A-Za-z]+", line["text"]):
+            if word.casefold() in DIFFICULTIES:
+                return word[:1].upper() + word[1:].lower()
     return None
 
 
@@ -295,7 +299,7 @@ def _reward(lines):
             )
         ):
             continue
-        for match in re.finditer(r"(\d[\d,]*)\s*XP\b", line["text"]):
+        for match in re.finditer(r"(\d[\d.,]*)\s*XP\b", line["text"]):
             value = parse_number(match.group(1))
             if value is not None and value >= 10000 and (best is None or value > best):
                 best = value
