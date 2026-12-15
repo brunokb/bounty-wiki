@@ -14,6 +14,7 @@ var BountyRead = (function () {
   ];
   var SMALL_WORDS = { of: true, the: true, and: true };
   var servicePromise = null;
+  var heicPromise = null;
 
   function normalizeName(name) {
     name = String(name || "").replace(/[5018]/g, function (ch) {
@@ -198,7 +199,7 @@ var BountyRead = (function () {
     for (var i = slice.length - 1; i >= 0; i--) {
       var text = slice[i].text.trim();
       if (!text || isChrome(text)) continue;
-      if (/(\d[\d.,]*)\s*\/\s*(\d[\d.,]*)\s*k[ils1]{2,}/i.test(text)) continue;
+      if (/(\d[\d.,]*)\s*\/\s*(\d[\d.,]*)\s*k[a-z]{2,6}/i.test(text)) continue;
       var letters = (text.match(/[A-Za-z]/g) || []).length;
       if (letters < 3) continue;
       if (/\d{1,3}(?:[,.]\d{3})+[kK]?|\d+[kK]/.test(text) && letters < 5) continue;
@@ -239,7 +240,7 @@ var BountyRead = (function () {
       for (var i = 0; i < keys.length; i++) {
         if (low.indexOf(keys[i]) !== -1) return;
       }
-      var re = /(\d[\d.,]*)\s*XP\b/g;
+      var re = /(\d[\d.,]*)\s*XP\b/ig;
       var match;
       while ((match = re.exec(line.text))) {
         var value = parseNumber(match[1]);
@@ -298,7 +299,7 @@ var BountyRead = (function () {
     var killsRequired = null;
     var i;
     for (i = 0; i < lines.length; i++) {
-      var match = /(\d[\d.,]*)\s*\/\s*(\d[\d.,]*)\s*k[ils1]{2,}/i.exec(lines[i].text);
+      var match = /(\d[\d.,]*)\s*\/\s*(\d[\d.,]*)\s*k[a-z]{2,6}/i.exec(lines[i].text);
       if (match) {
         killIndex = i;
         killsDone = parseNumber(match[1]);
@@ -550,9 +551,29 @@ var BountyRead = (function () {
     return servicePromise;
   }
 
+  function loadHeic() {
+    if (!heicPromise) {
+      heicPromise = import("https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/heic-to.js").then(function (mod) {
+        return mod.heicTo;
+      }).catch(function (err) {
+        heicPromise = null;
+        throw err;
+      });
+    }
+    return heicPromise;
+  }
+
+  function decodeBitmap(blob) {
+    return createImageBitmap(blob, { imageOrientation: "from-image" }).catch(function () {
+      return createImageBitmap(blob);
+    });
+  }
+
   function openBitmap(file) {
-    return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () {
-      return createImageBitmap(file);
+    return decodeBitmap(file).catch(function () {
+      return loadHeic().then(function (heicTo) {
+        return heicTo({ blob: file, type: "bitmap" });
+      });
     }).catch(function () {
       var err = new Error("photo");
       err.name = "PhotoType";
@@ -612,6 +633,9 @@ var BountyRead = (function () {
                 var merged = parseTokens(tokens.concat(tokensFromResult(again, detail.width, detail.height)));
                 merged.images = [URL.createObjectURL(file)];
                 parses.push(merged);
+              }).catch(function () {
+                parsed.images = [URL.createObjectURL(file)];
+                parses.push(parsed);
               });
             });
           });

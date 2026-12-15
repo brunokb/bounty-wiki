@@ -1233,8 +1233,8 @@ function upload(fileList) {
     });
   }).then(function (payload) {
     finishRead(payload.cards || []);
-  }).catch(function (err) {
-    setStatus(err.message);
+  }).catch(function () {
+    return readInBrowser(files);
   }).then(function () {
     drop.classList.remove("busy");
     dropMode = "ready";

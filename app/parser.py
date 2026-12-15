@@ -61,7 +61,7 @@ LOOT_WORDS = (
 )
 
 NUM = re.compile(r"\d{1,3}(?:[,.]\d{3})+[kK]?|\d+[kK]")
-KILL_FRAC = re.compile(r"(\d[\d.,]*)\s*/\s*(\d[\d.,]*)\s*k[ils1]{2,}", re.I)
+KILL_FRAC = re.compile(r"(\d[\d.,]*)\s*/\s*(\d[\d.,]*)\s*k[a-z]{2,6}", re.I)
 TIME = re.compile(r"(\d{1,2}):(\d{2})")
 MONSTER = re.compile(
     r"(\d+)\s*[xXkKN\u00d7\u2715]\s*([0-9]?[A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){0,3})"
@@ -299,7 +299,7 @@ def _reward(lines):
             )
         ):
             continue
-        for match in re.finditer(r"(\d[\d.,]*)\s*XP\b", line["text"]):
+        for match in re.finditer(r"(\d[\d.,]*)\s*XP\b", line["text"], re.I):
             value = parse_number(match.group(1))
             if value is not None and value >= 10000 and (best is None or value > best):
                 best = value
