@@ -1,0 +1,72 @@
+{
+  "creatures": {
+    "Bluebeak": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Book World - Chapter III", "killsPerHour": 602, "hunts": 11, "profitPerHour": 644187}
+      ]
+    },
+    "Lion Hydra": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Book World - Chapter III", "killsPerHour": 676, "hunts": 11, "profitPerHour": 644187}
+      ]
+    },
+    "Fury": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Oramond Fury Dungeon", "killsPerHour": 628, "hunts": 5, "profitPerHour": 1117614},
+        {"name": "Mazoran Seal", "killsPerHour": 282, "hunts": 5, "profitPerHour": 2272367}
+      ]
+    },
+    "Nightmare": {
+      "difficulties": ["Adept", "Expert"],
+      "spots": [
+        {"name": "Oramond Fury Dungeon", "killsPerHour": 382, "hunts": 5, "profitPerHour": 1117614}
+      ]
+    },
+    "Spectre": {
+      "difficulties": ["Adept", "Expert"],
+      "spots": [
+        {"name": "Pumin Seal Upper Floors", "killsPerHour": 407, "hunts": 3, "profitPerHour": 2319500}
+      ]
+    },
+    "Crypt Warrior": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Crypt Warriors", "killsPerHour": 976, "hunts": 15, "profitPerHour": 1017937}
+      ]
+    },
+    "Headwalker": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Book World - Chapter IV", "killsPerHour": 583, "hunts": 19, "profitPerHour": 888813}
+      ]
+    },
+    "Crusader": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Book World - Chapter IV", "killsPerHour": 654, "hunts": 19, "profitPerHour": 888813}
+      ]
+    },
+    "Mitmah Seer": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Iksupan Occupied Sanctuary", "killsPerHour": 795, "hunts": 7, "profitPerHour": 794441},
+        {"name": "Iksupan - Iks Yapunac", "killsPerHour": 166, "hunts": 10, "profitPerHour": 1396280}
+      ]
+    },
+    "Mitmah Scout": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Iksupan - Iks Yapunac", "killsPerHour": 472, "hunts": 10, "profitPerHour": 1396280}
+      ]
+    },
+    "Iks Yapunac": {
+      "difficulties": ["Expert", "Master"],
+      "spots": [
+        {"name": "Iksupan - Iks Yapunac", "killsPerHour": 922, "hunts": 10, "profitPerHour": 1396280}
+      ]
+    }
+  }
+}
