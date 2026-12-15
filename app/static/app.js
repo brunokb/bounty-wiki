@@ -261,7 +261,7 @@ function refreshChrome() {
   var sub = drop.querySelector(".drop-sub");
   if (dropMode === "reading") {
     dropTitle.textContent = t("dropReading");
-  } else if (dropMode === "saved" || !live) {
+  } else if (dropMode === "saved") {
     dropTitle.textContent = t("dropSaved");
     if (sub) sub.textContent = t("dropSavedSub");
   }
@@ -525,17 +525,6 @@ function applyCreatures(body) {
 
 function showSavedLog() {
   live = false;
-  drop.classList.add("locked");
-  fileInput.disabled = true;
-  cameraInput.disabled = true;
-  dropMode = "saved";
-  refreshChrome();
-  var add = document.getElementById("add");
-  if (add) add.hidden = true;
-  var chooseBtn = document.getElementById("choose");
-  var snapBtn = document.getElementById("snap");
-  if (chooseBtn) chooseBtn.hidden = true;
-  if (snapBtn) snapBtn.hidden = true;
 }
 
 function loadCreatures() {
@@ -1031,7 +1020,12 @@ function fillVerdict(verdict, card) {
 }
 
 function upload(fileList) {
-  if (!live) return;
+  if (!live) {
+    setStatus(t("dropSavedSub"));
+    fileInput.value = "";
+    cameraInput.value = "";
+    return;
+  }
   var files = Array.prototype.slice.call(fileList || []);
   if (!files.length) return;
   if (files.length > 8) {
