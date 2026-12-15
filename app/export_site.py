@@ -8,7 +8,7 @@ import server
 
 ROOT = server.ROOT
 SITE = ROOT / "site"
-STATIC_FILES = ("index.html", "app.css", "app.js", "community.json")
+STATIC_FILES = ("index.html", "app.css", "app.js", "community.json", "choose.jpg", "addhunt.jpg")
 
 
 def relativize(value):

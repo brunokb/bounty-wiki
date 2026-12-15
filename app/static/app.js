@@ -6,6 +6,7 @@ var live = true;
 
 var drop = document.getElementById("drop");
 var fileInput = document.getElementById("file");
+var cameraInput = document.getElementById("camera");
 var dropTitle = document.getElementById("drop-title");
 var statusEl = document.getElementById("status");
 var answersEl = document.getElementById("answers");
@@ -13,6 +14,269 @@ var rowsEl = document.getElementById("rows");
 var detailEl = document.getElementById("detail");
 var pickEl = document.getElementById("pick");
 var community = {};
+var lang = "pt";
+var dropMode = "ready";
+
+var I18N = {
+  en: {
+    title: "Bounty Wiki",
+    tag: "RubinOT weekly tasks",
+    headline: "How long is this task?",
+    intro: "Add the bounty task photo for the creature and the reward, and the hunt analyser for the time and the creatures killed. Choose the photos on a computer, or take a picture with your phone. That is the kills per hour, and the task time comes from it.",
+    dropTitle: "Add a hunt",
+    dropSub: "Bounty task and hunt analyser. Choose the photos on this computer, or take a picture with your phone.",
+    choosePhotos: "Choose photos",
+    takePhoto: "Take a photo",
+    dropReading: "Reading the photo…",
+    dropSaved: "Saved hunts",
+    dropSavedSub: "This public page shows the saved log. New photos are read in the copy that runs on your computer.",
+    yourTasks: "Your tasks",
+    addHunt: "Add a hunt",
+    colCreature: "Creature",
+    colTask: "Task",
+    colTime: "Time",
+    colKills: "Kills/h",
+    colXp: "XP/h hunting",
+    colReward: "Reward / h",
+    colHunts: "Hunts",
+    footnote: "Kills per hour come from the hunt analyser: creatures killed divided by the session time. The task time scales that pace to the task size. Reward per hour is the bounty XP spread over that time. Spot names, community pace, and profit come from public solo hunts. kk means one million XP.",
+    emptyTable: "No hunts yet. Add the bounty task photo and the hunt analyser.",
+    emptyDetail: "Your log will show each creature's time and XP per hour here.",
+    noPace: "No pace yet",
+    forKills: "For {kills} kills, from {rate} an hour.",
+    rateOnly: "{rate} kills an hour. No task size saved for this creature yet.",
+    noAnalyser: "No hunt analyser for this creature yet.",
+    statXp: "XP/h while hunting",
+    statReward: "Task reward per hour",
+    statKills: "Kills an hour",
+    task: "Task",
+    fromAnalyser: "From the analyser",
+    paceOne: "{kills} kills in {time} · {rate} an hour.",
+    paceMany: "{n} hunts, {kills} kills in {time} · {rate} an hour.",
+    spread: "Your hunts for this size run from {a} to {b}.",
+    community: "Community solo hunts average {rate} an hour at {spot} ({hunts} hunts, about {profit} profit an hour).",
+    yourPace: " Your analyser is {rate} an hour.",
+    slower: " {spot} is slower at {rate} an hour, with about {profit} profit.",
+    rolls: " The task board rolls this creature as {list}.",
+    or: "or",
+    example: "Example",
+    close: "Close",
+    addHuntExample: "Send these two photos to add a hunt. The hunt analyser gives the time and the creatures killed. The task window gives the creature, the size, and the reward. The log is filled from those photos alone.",
+    addHuntAlt: "Hunt analyser beside the bounty task window",
+    chooseExample: "The task board offers three creatures, like this. Pick the fastest finish or the best XP per hour.",
+    chooseAlt: "RubinOT bounty window with three creatures to choose from",
+    fastest: "Fastest finish",
+    bestBounty: "Best bounty per hour",
+    bestHunt: "Best hunt XP per hour",
+    during: "during {name}",
+    killsIn: "{kills} kills in {time}",
+    perHour: "{rate}/h",
+    taskSizeBit: "task {n}",
+    xpBit: "{xp} XP/h",
+    rewardBit: "{xp} reward",
+    killsWord: "kills",
+    edit: "Edit",
+    delete: "Delete",
+    confirm: "Confirm",
+    cancel: "Cancel",
+    editCreature: "Edit {name}",
+    creature: "Creature",
+    difficulty: "Difficulty",
+    minutes: "Minutes",
+    killsInHunt: "Kills in the hunt",
+    taskSize: "Task size",
+    xpPerHour: "XP per hour",
+    rewardXp: "Task reward XP",
+    note: "Note",
+    saveChanges: "Save changes",
+    saveHunt: "Save hunt",
+    updated: "Updated.",
+    savedName: "Saved {name}.",
+    removed: "Removed.",
+    wentWrong: "Something went wrong.",
+    couldntLoad: "Couldn't load the log.",
+    couldntRead: "Couldn't read the photo.",
+    uploadLimit: "Upload up to 8 photos at a time.",
+    unknown: "Unknown creature",
+    notInLog: "Not in your log yet",
+    matched: "Matched to your log",
+    already: "Already in your log",
+    knownNoPace: "In your log, no pace yet",
+    fromPhoto: "From this photo",
+    dropAnalyser: "Drop the hunt analyser. Its time and creatures killed become the kills per hour.",
+    forKillsAt: "For {kills} kills, at {rate} an hour.",
+    photoBefore: "From this photo, before it's saved. {kills} kills in {time}.",
+    photoRate: "{kills} kills in {time}. Save it, and the next task photo will get a time.",
+    photoRead: "The photo read as “{name}”.",
+    alreadyButton: "Already in your log",
+    saveToLog: "Save to my log",
+    dismiss: "Dismiss",
+    noPreview: "No preview",
+    statusTime: "{name}: {time}.",
+    statusMissing: "{name} isn't in the time log yet.",
+    alreadyLoggedStatus: "{name} was already in the log. The time above is from that hunt.",
+    diffBeginner: "Beginner",
+    diffAdept: "Adept",
+    diffExpert: "Expert",
+    diffMaster: "Master"
+  },
+  pt: {
+    title: "Bounty Wiki",
+    tag: "Tarefas semanais do RubinOT",
+    headline: "Quanto tempo leva esta tarefa?",
+    intro: "Adicione a foto da tarefa para a criatura e a recompensa, e o hunt analyser para o tempo e as criaturas mortas. Escolha as fotos no computador ou tire uma foto com o celular. Isso vira mortes por hora, e o tempo da tarefa sai daí.",
+    dropTitle: "Adicionar uma hunt",
+    dropSub: "Tarefa da bounty e hunt analyser. Escolha as fotos neste computador ou tire uma foto com o celular.",
+    choosePhotos: "Escolher fotos",
+    takePhoto: "Tirar foto",
+    dropReading: "Lendo a foto…",
+    dropSaved: "Hunts salvas",
+    dropSavedSub: "Esta página pública mostra o registro salvo. Fotos novas são lidas na cópia que roda no seu computador.",
+    yourTasks: "Suas tarefas",
+    addHunt: "Adicionar uma hunt",
+    colCreature: "Criatura",
+    colTask: "Tarefa",
+    colTime: "Tempo",
+    colKills: "Mortes/h",
+    colXp: "XP/h caçando",
+    colReward: "Recompensa / h",
+    colHunts: "Hunts",
+    footnote: "Mortes por hora vêm do hunt analyser: criaturas mortas divididas pelo tempo da sessão. O tempo da tarefa aplica esse ritmo ao tamanho da tarefa. Recompensa por hora é o XP da bounty espalhado nesse tempo. Nome do spot, ritmo da comunidade e profit vêm de hunts solo públicas. kk significa um milhão de XP.",
+    emptyTable: "Ainda não há hunts. Adicione a foto da tarefa e o hunt analyser.",
+    emptyDetail: "Seu registro mostra aqui o tempo e o XP por hora de cada criatura.",
+    noPace: "Sem ritmo ainda",
+    forKills: "Para {kills} mortes, a {rate} por hora.",
+    rateOnly: "{rate} mortes por hora. Ainda não há tamanho de tarefa para esta criatura.",
+    noAnalyser: "Ainda não há hunt analyser para esta criatura.",
+    statXp: "XP/h caçando",
+    statReward: "Recompensa da tarefa por hora",
+    statKills: "Mortes por hora",
+    task: "Tarefa",
+    fromAnalyser: "Do analyser",
+    paceOne: "{kills} mortes em {time} · {rate} por hora.",
+    paceMany: "{n} hunts, {kills} mortes em {time} · {rate} por hora.",
+    spread: "Suas hunts deste tamanho vão de {a} a {b}.",
+    community: "Hunts solo da comunidade ficam em média a {rate} por hora em {spot} ({hunts} hunts, cerca de {profit} de profit por hora).",
+    yourPace: " Seu analyser está em {rate} por hora.",
+    slower: " {spot} é mais lenta, a {rate} por hora, com cerca de {profit} de profit.",
+    rolls: " O task board sorteia esta criatura como {list}.",
+    or: "ou",
+    example: "Exemplo",
+    close: "Fechar",
+    addHuntExample: "Envie estas duas fotos para adicionar uma hunt. O hunt analyser traz o tempo e as criaturas mortas. A janela da tarefa traz a criatura, o tamanho e a recompensa. O registro é preenchido só com elas.",
+    addHuntAlt: "Hunt analyser ao lado da janela da tarefa de bounty",
+    chooseExample: "O task board oferece três criaturas, como nesta foto. Escolha a que termina mais rápido ou a melhor XP por hora.",
+    chooseAlt: "Janela de bounty do RubinOT com três criaturas para escolher",
+    fastest: "Termina mais rápido",
+    bestBounty: "Melhor bounty por hora",
+    bestHunt: "Melhor XP de hunt por hora",
+    during: "durante {name}",
+    killsIn: "{kills} mortes em {time}",
+    perHour: "{rate}/h",
+    taskSizeBit: "tarefa {n}",
+    xpBit: "{xp} XP/h",
+    rewardBit: "{xp} de recompensa",
+    killsWord: "mortes",
+    edit: "Editar",
+    delete: "Apagar",
+    confirm: "Confirmar",
+    cancel: "Cancelar",
+    editCreature: "Editar {name}",
+    creature: "Criatura",
+    difficulty: "Dificuldade",
+    minutes: "Minutos",
+    killsInHunt: "Mortes na hunt",
+    taskSize: "Tamanho da tarefa",
+    xpPerHour: "XP por hora",
+    rewardXp: "XP de recompensa da tarefa",
+    note: "Nota",
+    saveChanges: "Salvar alterações",
+    saveHunt: "Salvar hunt",
+    updated: "Atualizado.",
+    savedName: "{name} salvo.",
+    removed: "Removido.",
+    wentWrong: "Algo deu errado.",
+    couldntLoad: "Não deu para carregar o registro.",
+    couldntRead: "Não deu para ler a foto.",
+    uploadLimit: "Envie até 8 fotos por vez.",
+    unknown: "Criatura desconhecida",
+    notInLog: "Ainda não está no registro",
+    matched: "Encontrada no registro",
+    already: "Já está no registro",
+    knownNoPace: "No registro, ainda sem ritmo",
+    fromPhoto: "Desta foto",
+    dropAnalyser: "Solte o hunt analyser. O tempo e as criaturas mortas viram mortes por hora.",
+    forKillsAt: "Para {kills} mortes, a {rate} por hora.",
+    photoBefore: "Desta foto, antes de salvar. {kills} mortes em {time}.",
+    photoRate: "{kills} mortes em {time}. Salve, e a próxima foto de tarefa ganha um tempo.",
+    photoRead: "A foto leu “{name}”.",
+    alreadyButton: "Já está no registro",
+    saveToLog: "Salvar no meu registro",
+    dismiss: "Dispensar",
+    noPreview: "Sem prévia",
+    statusTime: "{name}: {time}.",
+    statusMissing: "{name} ainda não está no registro de tempo.",
+    alreadyLoggedStatus: "{name} já estava no registro. O tempo acima vem dessa hunt.",
+    diffBeginner: "Iniciante",
+    diffAdept: "Adepto",
+    diffExpert: "Experiente",
+    diffMaster: "Mestre"
+  }
+};
+
+function t(key) {
+  var pack = I18N[lang] || I18N.en;
+  return pack[key] != null ? pack[key] : (I18N.en[key] || key);
+}
+
+function tf(key, vars) {
+  var text = t(key);
+  Object.keys(vars || {}).forEach(function (name) {
+    text = text.split("{" + name + "}").join(vars[name]);
+  });
+  return text;
+}
+
+function labelDifficulty(name) {
+  var key = { beginner: "diffBeginner", adept: "diffAdept", expert: "diffExpert", master: "diffMaster" }[String(name || "").toLowerCase()];
+  return key ? t(key) : (name || "");
+}
+
+function refreshChrome() {
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(function (node) {
+    node.textContent = t(node.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-alt]").forEach(function (node) {
+    node.alt = t(node.getAttribute("data-i18n-alt"));
+  });
+  var pop = document.getElementById("example-pop");
+  if (pop && pop.open) fillExample(pop.getAttribute("data-example"));
+  document.querySelectorAll(".flag").forEach(function (button) {
+    button.classList.toggle("on", button.getAttribute("data-lang") === lang);
+    button.setAttribute("aria-pressed", button.getAttribute("data-lang") === lang ? "true" : "false");
+  });
+  if (!dropTitle) return;
+  var sub = drop.querySelector(".drop-sub");
+  if (dropMode === "reading") {
+    dropTitle.textContent = t("dropReading");
+  } else if (dropMode === "saved" || !live) {
+    dropTitle.textContent = t("dropSaved");
+    if (sub) sub.textContent = t("dropSavedSub");
+  }
+}
+
+function setLang(next, paint) {
+  lang = next === "pt" ? "pt" : "en";
+  try { localStorage.setItem("bounty-lang", lang); } catch (err) {}
+  refreshChrome();
+  if (!paint) return;
+  renderTable();
+  renderDetail();
+  renderPick();
+  renderAnswers();
+}
 
 function h(tag, attrs, kids) {
   var node = document.createElement(tag);
@@ -34,7 +298,7 @@ function h(tag, attrs, kids) {
 function api(url, options) {
   return fetch(url, options).then(function (res) {
     return res.json().then(function (body) {
-      if (!res.ok) throw new Error(body.error || "Something went wrong.");
+      if (!res.ok) throw new Error(body.error || t("wentWrong"));
       return body;
     });
   });
@@ -70,7 +334,7 @@ function formatWhen(iso) {
   if (!iso) return "";
   var date = new Date(iso);
   if (isNaN(date.getTime())) return iso.slice(0, 10);
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(lang === "pt" ? "pt-BR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function readXp(value) {
@@ -240,9 +504,10 @@ function sprite(name, large) {
 function paceLine(summary) {
   if (!summary || !summary.samples) return "";
   var rate = Math.round(summary.perHour).toLocaleString();
-  var body = summary.huntKills.toLocaleString() + " kills in " + formatMinutes(summary.huntMinutes) + " · " + rate + " an hour";
-  if (summary.samples === 1) return body + ".";
-  return summary.samples + " hunts, " + body + ".";
+  var vars = { kills: summary.huntKills.toLocaleString(), time: formatMinutes(summary.huntMinutes), rate: rate };
+  if (summary.samples === 1) return tf("paceOne", vars);
+  vars.n = summary.samples;
+  return tf("paceMany", vars);
 }
 
 function applyCreatures(body) {
@@ -262,17 +527,21 @@ function showSavedLog() {
   live = false;
   drop.classList.add("locked");
   fileInput.disabled = true;
-  dropTitle.textContent = "Saved hunts";
-  var sub = drop.querySelector(".drop-sub");
-  if (sub) sub.textContent = "This public page shows the saved log. New photos are read in the copy that runs on your computer.";
+  cameraInput.disabled = true;
+  dropMode = "saved";
+  refreshChrome();
   var add = document.getElementById("add");
   if (add) add.hidden = true;
+  var chooseBtn = document.getElementById("choose");
+  var snapBtn = document.getElementById("snap");
+  if (chooseBtn) chooseBtn.hidden = true;
+  if (snapBtn) snapBtn.hidden = true;
 }
 
 function loadCreatures() {
   return api("/api/creatures").then(applyCreatures).catch(function () {
     return fetch("creatures.json").then(function (res) {
-      if (!res.ok) throw new Error("Couldn't load the log.");
+      if (!res.ok) throw new Error(t("couldntLoad"));
       return res.json();
     }).then(function (body) {
       showSavedLog();
@@ -284,7 +553,7 @@ function loadCreatures() {
 function renderTable() {
   rowsEl.textContent = "";
   if (!creatures.length) {
-    var row = h("tr", null, [h("td", { colspan: "7", class: "empty" }, ["No hunts yet. Drop a photo or add one by hand."])]);
+    var row = h("tr", null, [h("td", { colspan: "7", class: "empty" }, [t("emptyTable")])]);
     rowsEl.append(row);
     return;
   }
@@ -301,7 +570,7 @@ function renderTable() {
         sprite(item.creature),
         h("button", { class: "name", type: "button", onclick: function (event) { event.stopPropagation(); choose(); } }, [item.creature])
       ])]),
-      h("td", null, [summary.taskKills ? summary.taskKills.toLocaleString() + " kills" : "—", item.difficulty ? h("div", { class: "hint" }, [item.difficulty]) : null]),
+      h("td", null, [summary.taskKills ? summary.taskKills.toLocaleString() + " " + t("killsWord") : "—", item.difficulty ? h("div", { class: "hint" }, [labelDifficulty(item.difficulty)]) : null]),
       h("td", null, [timeCell]),
       h("td", null, [rateCell]),
       h("td", null, [formatXp(summary.xpPerHour)]),
@@ -329,23 +598,23 @@ function renderDetail() {
   }
   var item = currentCreature();
   if (!item) {
-    detailEl.append(h("p", { class: "empty" }, ["Your log will show each creature's time and XP per hour here."]));
+    detailEl.append(h("p", { class: "empty" }, [t("emptyDetail")]));
     return;
   }
   var summary = item.summary || {};
-  var headTime = summary.estMinutes ? formatMinutes(summary.estMinutes) : summary.perHour ? Math.round(summary.perHour).toLocaleString() + "/h" : "No pace yet";
+  var headTime = summary.estMinutes ? formatMinutes(summary.estMinutes) : summary.perHour ? Math.round(summary.perHour).toLocaleString() + "/h" : t("noPace");
   var note;
   if (summary.estMinutes) {
-    note = "For " + summary.taskKills.toLocaleString() + " kills, from " + Math.round(summary.perHour).toLocaleString() + " an hour.";
+    note = tf("forKills", { kills: summary.taskKills.toLocaleString(), rate: Math.round(summary.perHour).toLocaleString() });
   } else if (summary.perHour) {
-    note = Math.round(summary.perHour).toLocaleString() + " kills an hour. No task size saved for this creature yet.";
+    note = tf("rateOnly", { rate: Math.round(summary.perHour).toLocaleString() });
   } else {
-    note = "No hunt analyser for this creature yet.";
+    note = t("noAnalyser");
   }
   var stats = h("div", { class: "stats" }, [
-    stat(formatXp(summary.xpPerHour), "XP/h while hunting"),
-    stat(formatXp(summary.rewardXpPerHour), "Task reward per hour"),
-    stat(summary.perHour ? Math.round(summary.perHour).toLocaleString() : "—", "Kills an hour")
+    stat(formatXp(summary.xpPerHour), t("statXp")),
+    stat(formatXp(summary.rewardXpPerHour), t("statReward")),
+    stat(summary.perHour ? Math.round(summary.perHour).toLocaleString() : "—", t("statKills"))
   ]);
   var list = h("ul", { class: "runs" });
   item.runs.forEach(function (run) {
@@ -355,7 +624,7 @@ function renderDetail() {
     h("div", { class: "mob" }, [
       sprite(item.creature, true),
       h("div", null, [
-        h("p", { class: "kicker" }, [item.difficulty || (summary.taskKills ? "Task" : "From the analyser")]),
+        h("p", { class: "kicker" }, [item.difficulty ? labelDifficulty(item.difficulty) : (summary.taskKills ? t("task") : t("fromAnalyser"))]),
         h("h2", null, [item.creature])
       ])
     ]),
@@ -363,7 +632,7 @@ function renderDetail() {
     h("p", { class: "time-note" }, [note]),
     h("p", { class: "why" }, [paceLine(summary)]),
     communityLine(item.creature, summary.perHour),
-    summary.spread ? h("p", { class: "why" }, ["Your hunts for this size run from " + formatMinutes(summary.spread[0]) + " to " + formatMinutes(summary.spread[1]) + "."]) : null,
+    summary.spread ? h("p", { class: "why" }, [tf("spread", { a: formatMinutes(summary.spread[0]), b: formatMinutes(summary.spread[1]) })]) : null,
     stats,
     list
   ]));
@@ -373,14 +642,19 @@ function communityLine(name, yourRate) {
   var entry = community[name];
   if (!entry || !(entry.spots || []).length) return null;
   var spot = entry.spots[0];
-  var text = "Community solo hunts average " + Math.round(spot.killsPerHour).toLocaleString() + " an hour at " + spot.name + " (" + spot.hunts + " hunts, about " + formatXp(spot.profitPerHour) + " profit an hour).";
-  if (yourRate) text += " Your analyser is " + Math.round(yourRate).toLocaleString() + " an hour.";
+  var text = tf("community", {
+    rate: Math.round(spot.killsPerHour).toLocaleString(),
+    spot: spot.name,
+    hunts: spot.hunts,
+    profit: formatXp(spot.profitPerHour)
+  });
+  if (yourRate) text += tf("yourPace", { rate: Math.round(yourRate).toLocaleString() });
   var alt = entry.spots[1];
   if (alt && alt.profitPerHour >= spot.profitPerHour * 1.5 && alt.killsPerHour < spot.killsPerHour * 0.75) {
-    text += " " + alt.name + " is slower at " + Math.round(alt.killsPerHour).toLocaleString() + " an hour, with about " + formatXp(alt.profitPerHour) + " profit.";
+    text += tf("slower", { spot: alt.name, rate: Math.round(alt.killsPerHour).toLocaleString(), profit: formatXp(alt.profitPerHour) });
   }
   if (entry.difficulties && entry.difficulties.length) {
-    text += " The task board rolls this creature as " + entry.difficulties.join(" or ") + ".";
+    text += tf("rolls", { list: entry.difficulties.map(labelDifficulty).join(" " + t("or") + " ") });
   }
   return h("p", { class: "why community" }, [text]);
 }
@@ -410,9 +684,9 @@ function renderPick() {
     .sort(function (a, b) { return b.summary.xpPerHour - a.summary.xpPerHour; })[0];
   pickEl.hidden = false;
   pickEl.append(
-    pickCard("Fastest finish", fastest, formatMinutes(fastest.summary.estMinutes)),
-    bounty ? pickCard("Best bounty per hour", bounty, formatXp(bounty.summary.rewardXpPerHour) + "/h") : null,
-    hunt ? pickCard("Best hunt XP per hour", hunt, formatXp(hunt.summary.xpPerHour) + "/h") : null
+    pickCard(t("fastest"), fastest, formatMinutes(fastest.summary.estMinutes)),
+    bounty ? pickCard(t("bestBounty"), bounty, formatXp(bounty.summary.rewardXpPerHour) + "/h") : null,
+    hunt ? pickCard(t("bestHunt"), hunt, formatXp(hunt.summary.xpPerHour) + "/h") : null
   );
 }
 
@@ -436,27 +710,22 @@ function runRow(run, pageName) {
   var owns = run.owns !== false && (!pageName || run.creature === pageName);
   var kills = run.paceKills || run.kills;
   var bits = [formatWhen(run.createdAt)];
-  if (!owns && run.creature) bits.push("during " + run.creature);
+  if (!owns && run.creature) bits.push(tf("during", { name: run.creature }));
   if (run.minutes && kills) {
-    bits.push(kills.toLocaleString() + " kills in " + formatMinutes(run.minutes));
-    bits.push(Math.round(kills / run.minutes * 60).toLocaleString() + "/h");
+    bits.push(tf("killsIn", { kills: kills.toLocaleString(), time: formatMinutes(run.minutes) }));
+    bits.push(tf("perHour", { rate: Math.round(kills / run.minutes * 60).toLocaleString() }));
   }
-  if (owns && run.killsRequired) bits.push("task " + Number(run.killsRequired).toLocaleString());
-  if (owns && run.xpPerHour) bits.push(formatXp(run.xpPerHour) + " XP/h");
-  if (owns && run.rewardXp) bits.push(formatXp(run.rewardXp) + " reward");
-  var shots = h("div", { class: "shots" });
-  (run.images || []).forEach(function (src) {
-    shots.append(h("a", { href: src, target: "_blank" }, [h("img", { src: src, alt: "" })]));
-  });
+  if (owns && run.killsRequired) bits.push(tf("taskSizeBit", { n: Number(run.killsRequired).toLocaleString() }));
+  if (owns && run.xpPerHour) bits.push(tf("xpBit", { xp: formatXp(run.xpPerHour) }));
+  if (owns && run.rewardXp) bits.push(tf("rewardBit", { xp: formatXp(run.rewardXp) }));
   return h("li", null, [
     h("div", { class: "run-main" }, [
       h("div", null, [bits.filter(Boolean).join(" · ")]),
-      run.note ? h("div", { class: "hint" }, [run.note]) : null,
-      shots.childNodes.length ? shots : null
+      run.note ? h("div", { class: "hint" }, [run.note]) : null
     ]),
     h("div", { class: "run-actions" }, [
-      owns && live ? h("button", { class: "ghost", type: "button", onclick: function () { openEditor(run); } }, ["Edit"]) : null,
-      owns && live ? h("button", { class: "textish", type: "button", onclick: function (event) { removeRun(run, event.currentTarget); } }, ["Delete"]) : null
+      owns && live ? h("button", { class: "ghost", type: "button", onclick: function () { openEditor(run); } }, [t("edit")]) : null,
+      owns && live ? h("button", { class: "textish", type: "button", onclick: function (event) { removeRun(run, event.currentTarget); } }, [t("delete")]) : null
     ])
   ]);
 }
@@ -470,22 +739,22 @@ function openEditor(run) {
 function editorPanel(run) {
   var form = document.createElement("form");
   form.className = "panel";
-  var title = run ? "Edit " + run.creature : "Add a hunt";
+  var title = run ? tf("editCreature", { name: run.creature }) : t("addHunt");
   form.append(
     h("div", { class: "detail-head" }, [
       h("div", { class: "mob" }, [run ? sprite(run.creature, true) : null, h("h2", null, [title])]),
-      h("button", { class: "textish", type: "button", onclick: function () { adding = false; renderDetail(); } }, ["Cancel"])
+      h("button", { class: "textish", type: "button", onclick: function () { adding = false; renderDetail(); } }, [t("cancel")])
     ]),
-    field("Creature", run ? run.creature : "", { name: "creature", required: "true" }),
-    field("Difficulty", run ? run.difficulty || "" : "Master", { name: "difficulty" }),
-    field("Minutes", run && run.minutes != null ? run.minutes : "", { name: "minutes", inputmode: "decimal" }),
-    field("Kills in the hunt", run && run.kills != null ? run.kills : "", { name: "kills", inputmode: "numeric" }),
-    field("Task size", run && run.killsRequired != null ? run.killsRequired : "", { name: "killsRequired", inputmode: "numeric" }),
-    field("XP per hour", run && run.xpPerHour != null ? Number(run.xpPerHour).toLocaleString("en-US") : "", { name: "xpPerHour" }),
-    field("Task reward XP", run && run.rewardXp != null ? Number(run.rewardXp).toLocaleString("en-US") : "", { name: "rewardXp" }),
-    field("Note", run ? run.note || "" : "", { name: "note", wide: true })
+    field(t("creature"), run ? run.creature : "", { name: "creature", required: "true" }),
+    field(t("difficulty"), run ? run.difficulty || "" : "Master", { name: "difficulty" }),
+    field(t("minutes"), run && run.minutes != null ? run.minutes : "", { name: "minutes", inputmode: "decimal" }),
+    field(t("killsInHunt"), run && run.kills != null ? run.kills : "", { name: "kills", inputmode: "numeric" }),
+    field(t("taskSize"), run && run.killsRequired != null ? run.killsRequired : "", { name: "killsRequired", inputmode: "numeric" }),
+    field(t("xpPerHour"), run && run.xpPerHour != null ? Number(run.xpPerHour).toLocaleString("en-US") : "", { name: "xpPerHour" }),
+    field(t("rewardXp"), run && run.rewardXp != null ? Number(run.rewardXp).toLocaleString("en-US") : "", { name: "rewardXp" }),
+    field(t("note"), run ? run.note || "" : "", { name: "note", wide: true })
   );
-  var save = h("button", { class: "solid", type: "submit" }, [run ? "Save changes" : "Save hunt"]);
+  var save = h("button", { class: "solid", type: "submit" }, [run ? t("saveChanges") : t("saveHunt")]);
   form.append(h("div", { class: "actions" }, [save]));
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -499,7 +768,7 @@ function editorPanel(run) {
       .then(function (body) {
         adding = false;
         selected = body.creature || data.creature;
-        setStatus(run ? "Updated." : "Saved " + selected + ".", true);
+        setStatus(run ? t("updated") : tf("savedName", { name: selected }), true);
         return loadCreatures();
       })
       .catch(function (err) {
@@ -527,17 +796,17 @@ function formData(form) {
 function removeRun(run, button) {
   if (button.getAttribute("data-armed") !== "1") {
     button.setAttribute("data-armed", "1");
-    button.textContent = "Confirm";
+    button.textContent = t("confirm");
     window.setTimeout(function () {
       if (button.getAttribute("data-armed") === "1") {
         button.removeAttribute("data-armed");
-        button.textContent = "Delete";
+        button.textContent = t("delete");
       }
     }, 4000);
     return;
   }
   api("/api/runs/" + run.id, { method: "DELETE" }).then(function () {
-    setStatus("Removed.", true);
+    setStatus(t("removed"), true);
     return loadCreatures();
   }).catch(function (err) { setStatus(err.message); });
 }
@@ -554,18 +823,18 @@ function answerCard(card, index) {
   (card.images || []).forEach(function (src) {
     photos.append(h("a", { href: src, target: "_blank" }, [h("img", { src: src, alt: "Uploaded screenshot" })]));
   });
-  if (!photos.childNodes.length) photos.append(h("p", { class: "hint" }, ["No preview"]));
+  if (!photos.childNodes.length) photos.append(h("p", { class: "hint" }, [t("noPreview")]));
   var verdict = h("div", { class: "verdict" });
   fillVerdict(verdict, card);
   var fields = h("div", { class: "fields" });
   fields.append(
-    labeled("Creature", input("creature", card.creature || "")),
-    labeled("Difficulty", input("difficulty", card.difficulty || "")),
-    labeled("Task size", input("killsRequired", card.killsRequired != null ? card.killsRequired : "")),
-    labeled("Minutes", input("minutes", card.minutes != null ? card.minutes : "")),
-    labeled("Kills in the hunt", input("kills", card.kills != null ? card.kills : "")),
-    labeled("XP per hour", input("xpPerHour", card.xpPerHour != null ? Number(card.xpPerHour).toLocaleString("en-US") : "")),
-    labeled("Task reward XP", input("rewardXp", card.rewardXp != null ? Number(card.rewardXp).toLocaleString("en-US") : ""))
+    labeled(t("creature"), input("creature", card.creature || "")),
+    labeled(t("difficulty"), input("difficulty", card.difficulty || "")),
+    labeled(t("taskSize"), input("killsRequired", card.killsRequired != null ? card.killsRequired : "")),
+    labeled(t("minutes"), input("minutes", card.minutes != null ? card.minutes : "")),
+    labeled(t("killsInHunt"), input("kills", card.kills != null ? card.kills : "")),
+    labeled(t("xpPerHour"), input("xpPerHour", card.xpPerHour != null ? Number(card.xpPerHour).toLocaleString("en-US") : "")),
+    labeled(t("rewardXp"), input("rewardXp", card.rewardXp != null ? Number(card.rewardXp).toLocaleString("en-US") : ""))
   );
   var chips = h("div", { class: "chips" });
   (card.monsters || []).forEach(function (monster) {
@@ -576,7 +845,7 @@ function answerCard(card, index) {
       onclick: function () { pickMonster(card, monster, article); }
     }, [sprite(monster.name), monster.kills + " " + monster.name]));
   });
-  var save = h("button", { class: "solid", type: "button" }, [card.alreadyLogged ? "Already in your log" : "Save to my log"]);
+  var save = h("button", { class: "solid", type: "button" }, [card.alreadyLogged ? t("alreadyButton") : t("saveToLog")]);
   save.disabled = !!card.alreadyLogged;
   var note = h("p", { class: "save-note" });
   save.addEventListener("click", function () {
@@ -587,8 +856,8 @@ function answerCard(card, index) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cardPayload(card))
     }).then(function (body) {
-      if (body.duplicate) setStatus(card.creature + " was already in the log. The time above is from that hunt.", true);
-      else setStatus("Saved " + (body.creature || card.creature) + ".", true);
+      if (body.duplicate) setStatus(tf("alreadyLoggedStatus", { name: card.creature }), true);
+      else setStatus(tf("savedName", { name: body.creature || card.creature }), true);
       selected = body.creature || card.creature;
       pending.splice(index, 1);
       renderAnswers();
@@ -605,12 +874,12 @@ function answerCard(card, index) {
       pending.splice(index, 1);
       renderAnswers();
     }
-  }, ["Dismiss"]);
+  }, [t("dismiss")]);
   fields.addEventListener("input", function () {
     readCard(card, article);
     card.dirty = true;
     save.disabled = false;
-    save.textContent = "Save to my log";
+    save.textContent = t("saveToLog");
     scheduleEstimate(card, verdict);
   });
   var article = h("article", { class: "answer" }, [
@@ -680,7 +949,7 @@ function pickMonster(card, monster, article) {
   readCard(card, article);
   var save = article.querySelector(".solid");
   save.disabled = false;
-  save.textContent = "Save to my log";
+  save.textContent = t("saveToLog");
   var verdict = article.querySelector(".verdict");
   scheduleEstimate(card, verdict);
 }
@@ -706,38 +975,38 @@ function scheduleEstimate(card, verdict) {
 function fillVerdict(verdict, card) {
   verdict.textContent = "";
   var estimate = card.estimate || {};
-  var name = card.creature || "Unknown creature";
+  var name = card.creature || t("unknown");
   var photoMinutes = card.kills && card.minutes && card.killsRequired ? card.killsRequired * card.minutes / card.kills : null;
   var photoRate = card.kills && card.minutes ? card.kills / card.minutes * 60 : null;
   var photoReward = photoMinutes && card.rewardXp ? card.rewardXp / photoMinutes * 60 : null;
   var mobLine = (card.monsters || []).length && card.minutes ? card.monsters.map(function (monster) {
     return monster.name + " " + Math.round(monster.kills / card.minutes * 60).toLocaleString() + "/h";
   }).join(" · ") : "";
-  var kicker = "Not in your log yet";
-  if (card.renamedFrom) kicker = "Matched to your log";
-  else if (estimate.samples) kicker = "Already in your log";
-  else if (estimate.known) kicker = "In your log, no pace yet";
-  else if (photoMinutes || photoRate) kicker = "From this photo";
-  var timeText = "No pace yet";
+  var kicker = t("notInLog");
+  if (card.renamedFrom) kicker = t("matched");
+  else if (estimate.samples) kicker = t("already");
+  else if (estimate.known) kicker = t("knownNoPace");
+  else if (photoMinutes || photoRate) kicker = t("fromPhoto");
+  var timeText = t("noPace");
   var timeClass = "time quiet";
-  var note = "Drop the hunt analyser. Its time and creatures killed become the kills per hour.";
+  var note = t("dropAnalyser");
   if (estimate.estMinutes) {
     timeText = formatMinutes(estimate.estMinutes);
     timeClass = "time";
-    note = "For " + Number(estimate.taskKills).toLocaleString() + " kills, at " + Math.round(estimate.perHour).toLocaleString() + " an hour.";
+    note = tf("forKillsAt", { kills: Number(estimate.taskKills).toLocaleString(), rate: Math.round(estimate.perHour).toLocaleString() });
   } else if (photoMinutes && !estimate.samples) {
     timeText = formatMinutes(photoMinutes);
     timeClass = "time";
-    note = "From this photo, before it's saved. " + Number(card.kills).toLocaleString() + " kills in " + formatMinutes(card.minutes) + ".";
+    note = tf("photoBefore", { kills: Number(card.kills).toLocaleString(), time: formatMinutes(card.minutes) });
   } else if (photoRate && !estimate.samples) {
     timeText = Math.round(photoRate).toLocaleString() + "/h";
     timeClass = "time";
-    note = Number(card.kills).toLocaleString() + " kills in " + formatMinutes(card.minutes) + ". Save it, and the next task photo will get a time.";
+    note = tf("photoRate", { kills: Number(card.kills).toLocaleString(), time: formatMinutes(card.minutes) });
   }
   var taskBits = [];
-  if (card.difficulty) taskBits.push(card.difficulty);
-  if (card.killsRequired) taskBits.push(Number(card.killsRequired).toLocaleString() + " kills");
-  if (card.rewardXp) taskBits.push(formatXp(card.rewardXp) + " reward");
+  if (card.difficulty) taskBits.push(labelDifficulty(card.difficulty));
+  if (card.killsRequired) taskBits.push(Number(card.killsRequired).toLocaleString() + " " + t("killsWord"));
+  if (card.rewardXp) taskBits.push(tf("rewardBit", { xp: formatXp(card.rewardXp) }));
   verdict.append(
     h("div", { class: "mob" }, [
       sprite(card.creature, true),
@@ -747,16 +1016,16 @@ function fillVerdict(verdict, card) {
       ])
     ]),
     taskBits.length ? h("p", { class: "taskline" }, [taskBits.join(" · ")]) : null,
-    card.renamedFrom ? h("p", { class: "hint" }, ["The photo read as “" + card.renamedFrom + "”."]) : null,
+    card.renamedFrom ? h("p", { class: "hint" }, [tf("photoRead", { name: card.renamedFrom })]) : null,
     h("p", { class: timeClass }, [timeText]),
     h("p", { class: "time-note" }, [note]),
     estimate.samples ? h("p", { class: "why" }, [paceLine(estimate)]) : null,
     mobLine ? h("p", { class: "why" }, [mobLine]) : null,
-    estimate.spread ? h("p", { class: "why" }, ["Your hunts for this size run from " + formatMinutes(estimate.spread[0]) + " to " + formatMinutes(estimate.spread[1]) + "."]) : null,
+    estimate.spread ? h("p", { class: "why" }, [tf("spread", { a: formatMinutes(estimate.spread[0]), b: formatMinutes(estimate.spread[1]) })]) : null,
     h("div", { class: "stats" }, [
-      stat(formatXp(estimate.xpPerHour != null ? estimate.xpPerHour : card.xpPerHour), "XP/h while hunting"),
-      stat(formatXp(estimate.rewardXpPerHour != null ? estimate.rewardXpPerHour : photoReward), "Task reward per hour"),
-      stat((estimate.perHour || photoRate) ? Math.round(estimate.perHour || photoRate).toLocaleString() : "—", "Kills an hour")
+      stat(formatXp(estimate.xpPerHour != null ? estimate.xpPerHour : card.xpPerHour), t("statXp")),
+      stat(formatXp(estimate.rewardXpPerHour != null ? estimate.rewardXpPerHour : photoReward), t("statReward")),
+      stat((estimate.perHour || photoRate) ? Math.round(estimate.perHour || photoRate).toLocaleString() : "—", t("statKills"))
     ])
   );
 }
@@ -766,17 +1035,18 @@ function upload(fileList) {
   var files = Array.prototype.slice.call(fileList || []);
   if (!files.length) return;
   if (files.length > 8) {
-    setStatus("Upload up to 8 photos at a time.");
+    setStatus(t("uploadLimit"));
     return;
   }
   var body = new FormData();
   files.forEach(function (file) { body.append("photos", file, file.name); });
   drop.classList.add("busy");
-  dropTitle.textContent = "Reading the photo…";
+  dropMode = "reading";
+  refreshChrome();
   setStatus("");
   fetch("/api/read", { method: "POST", body: body }).then(function (res) {
     return res.json().then(function (payload) {
-      if (!res.ok) throw new Error(payload.error || "Couldn't read the photo.");
+      if (!res.ok) throw new Error(payload.error || t("couldntRead"));
       return payload;
     });
   }).then(function (payload) {
@@ -789,23 +1059,35 @@ function upload(fileList) {
     var first = payload.cards && payload.cards[0];
     if (first && first.estimate && first.estimate.estMinutes) {
       var summary = first.estimate;
-      setStatus(first.creature + ": " + formatMinutes(summary.estMinutes) + ".", true);
+      setStatus(tf("statusTime", { name: first.creature, time: formatMinutes(summary.estMinutes) }), true);
     } else if (first && first.creature) {
-      setStatus(first.creature + " isn't in the time log yet.", true);
+      setStatus(tf("statusMissing", { name: first.creature }), true);
     }
   }).catch(function (err) {
     setStatus(err.message);
   }).then(function () {
     drop.classList.remove("busy");
-    dropTitle.textContent = "Drop photos here";
+    dropMode = "ready";
+    refreshChrome();
     fileInput.value = "";
+    cameraInput.value = "";
   });
 }
 
 var dropping = false;
-fileInput.addEventListener("change", function () {
+function onPicked(event) {
   if (dropping) return;
-  upload(fileInput.files);
+  upload(event.target.files);
+}
+fileInput.addEventListener("change", onPicked);
+cameraInput.addEventListener("change", onPicked);
+document.getElementById("choose").addEventListener("click", function () {
+  if (!live) return;
+  fileInput.click();
+});
+document.getElementById("snap").addEventListener("click", function () {
+  if (!live) return;
+  cameraInput.click();
 });
 
 ["dragenter", "dragover"].forEach(function (name) {
@@ -828,10 +1110,54 @@ window.addEventListener("drop", function (event) {
 });
 
 document.getElementById("add").addEventListener("click", function () {
-  adding = true;
-  renderDetail();
-  detailEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  drop.scrollIntoView({ behavior: "smooth", block: "center" });
+  drop.classList.add("hot");
+  window.setTimeout(function () { drop.classList.remove("hot"); }, 2400);
 });
+
+var EXAMPLES = {
+  addhunt: { src: "addhunt.jpg", alt: "addHuntAlt", cap: "addHuntExample" },
+  choose: { src: "choose.jpg", alt: "chooseAlt", cap: "chooseExample" }
+};
+
+function fillExample(name) {
+  var item = EXAMPLES[name];
+  var pop = document.getElementById("example-pop");
+  var img = document.getElementById("example-img");
+  if (!item || !pop || !img) return;
+  pop.setAttribute("data-example", name);
+  img.src = item.src;
+  img.alt = t(item.alt);
+  document.getElementById("example-cap").textContent = t(item.cap);
+}
+
+function openExample(name) {
+  fillExample(name);
+  var pop = document.getElementById("example-pop");
+  if (pop && !pop.open) pop.showModal();
+}
+
+document.querySelectorAll("[data-example]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    openExample(button.getAttribute("data-example"));
+  });
+});
+var examplePop = document.getElementById("example-pop");
+document.getElementById("example-close").addEventListener("click", function () {
+  examplePop.close();
+});
+examplePop.addEventListener("click", function (event) {
+  if (event.target === examplePop) examplePop.close();
+});
+
+document.querySelectorAll(".flag").forEach(function (button) {
+  button.addEventListener("click", function () {
+    setLang(button.getAttribute("data-lang"), true);
+  });
+});
+var storedLang = "";
+try { storedLang = localStorage.getItem("bounty-lang") || ""; } catch (err) {}
+setLang(storedLang === "pt" || storedLang === "en" ? storedLang : "pt", false);
 
 loadCreatures().catch(function (err) { setStatus(err.message); });
 fetch("community.json").then(function (res) { return res.json(); }).then(function (body) {

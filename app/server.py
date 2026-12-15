@@ -154,6 +154,37 @@ def side_note(creature, monsters, minutes=None):
     return ", ".join(parts)
 
 
+def apply_creature_kills(creature, monsters, kills):
+    if not creature or not kills:
+        return
+    key = creature.casefold()
+    for monster in monsters or []:
+        if (monster.get("name") or "").casefold() == key:
+            monster["kills"] = kills
+            return
+
+
+def auto_note_values(creature, monsters, minutes):
+    values = set()
+    for note in (
+        rate_note(monsters, minutes),
+        side_note(creature, monsters, minutes),
+        side_note(creature, monsters),
+    ):
+        if note:
+            values.add(note)
+    return values
+
+
+def shown_note(creature, monsters, minutes, stored, kills):
+    stored = (stored or "").strip()
+    if stored and stored not in auto_note_values(creature, monsters, minutes):
+        return stored
+    synced = [dict(monster) for monster in monsters or []]
+    apply_creature_kills(creature, synced, kills)
+    return rate_note(synced, minutes) or side_note(creature, synced)
+
+
 def prepare_jpeg(src, dest):
     result = subprocess.run(
         [
@@ -197,6 +228,7 @@ def store_jpeg_file(src_path):
 def init_db():
     DATA.mkdir(parents=True, exist_ok=True)
     MEDIA.mkdir(parents=True, exist_ok=True)
+    fresh = not DB_PATH.exists()
     conn = connect()
     conn.execute(
         """
@@ -218,8 +250,7 @@ def init_db():
         )
         """
     )
-    count = conn.execute("SELECT COUNT(*) AS n FROM runs").fetchone()["n"]
-    if count == 0:
+    if fresh:
         print("Saving your existing bounty photos into the log…")
         for item in SEED:
             images = []
@@ -249,11 +280,14 @@ def init_db():
                     item["xp_per_hour"],
                     item["completed"],
                     json.dumps(item["monsters"]),
-                    side_note(item["creature"], item["monsters"]),
+                    side_note(item["creature"], item["monsters"], item["minutes"]),
                     json.dumps(images),
-                    item["created_at"],
+                    item["created_at"].replace("T", " "),
                 ),
             )
+    conn.execute(
+        "UPDATE runs SET created_at = REPLACE(created_at, 'T', ' ') WHERE created_at LIKE '%T%'"
+    )
     conn.commit()
     conn.close()
 
@@ -273,7 +307,7 @@ def run_from_row(row):
         "xpPerHour": row["xp_per_hour"],
         "completed": bool(row["completed"]),
         "monsters": monsters,
-        "note": rate_note(monsters, minutes) or (row["note"] or ""),
+        "note": shown_note(row["creature"], monsters, minutes, row["note"], row["kills"]),
         "images": json.loads(row["images"] or "[]"),
         "createdAt": (row["created_at"] or "").replace(" ", "T"),
         "owns": True,
@@ -281,7 +315,9 @@ def run_from_row(row):
 
 
 def all_runs(conn):
-    rows = conn.execute("SELECT * FROM runs ORDER BY created_at DESC, id DESC").fetchall()
+    rows = conn.execute(
+        "SELECT * FROM runs ORDER BY REPLACE(created_at, 'T', ' ') DESC, id DESC"
+    ).fetchall()
     return [run_from_row(row) for row in rows]
 
 
@@ -289,7 +325,7 @@ def runs_named(conn, creature):
     if not creature:
         return []
     rows = conn.execute(
-        "SELECT * FROM runs WHERE creature = ? COLLATE NOCASE ORDER BY created_at DESC, id DESC",
+        "SELECT * FROM runs WHERE creature = ? COLLATE NOCASE ORDER BY REPLACE(created_at, 'T', ' ') DESC, id DESC",
         (creature,),
     ).fetchall()
     return [run_from_row(row) for row in rows]
@@ -297,7 +333,7 @@ def runs_named(conn, creature):
 
 def known_names(conn):
     rows = conn.execute(
-        "SELECT creature, COUNT(*) AS n, MAX(created_at) AS latest FROM runs GROUP BY creature COLLATE NOCASE"
+        "SELECT creature, COUNT(*) AS n, MAX(REPLACE(created_at, 'T', ' ')) AS latest FROM runs GROUP BY creature COLLATE NOCASE"
     ).fetchall()
     return [{"creature": row["creature"], "n": row["n"], "latest": row["latest"]} for row in rows]
 
@@ -328,11 +364,11 @@ def kills_in(run, name):
     if not name:
         return None
     key = name.casefold()
+    if (run.get("creature") or "").casefold() == key and run.get("kills"):
+        return run["kills"]
     for monster in run.get("monsters") or []:
         if (monster.get("name") or "").casefold() == key and monster.get("kills"):
             return monster["kills"]
-    if (run.get("creature") or "").casefold() == key and run.get("kills"):
-        return run["kills"]
     return None
 
 
@@ -492,9 +528,10 @@ def clean_run(body):
         if not isinstance(monster, dict):
             continue
         name = normalize_name(monster.get("name") or "")
-        kills = number(monster.get("kills"), 0)
-        if name and kills:
-            clean_monsters.append({"name": name, "kills": kills})
+        monster_kills = number(monster.get("kills"), 0)
+        if name and monster_kills:
+            clean_monsters.append({"name": name, "kills": monster_kills})
+    kills = number(body.get("kills"), 0)
     kills_required = number(body.get("killsRequired"), 0)
     kills_done = number(body.get("killsDone"), 0)
     completed = bool(
@@ -503,9 +540,14 @@ def clean_run(body):
     minutes = number(body.get("minutes"))
     if minutes is not None and minutes > 24 * 60:
         raise ValueError("Session time looks too long.")
-    note = (body.get("note") or "").strip()
-    if not note:
-        note = side_note(creature, clean_monsters, minutes)
+    typed = (body.get("note") or "").strip()
+    previous_notes = auto_note_values(creature, clean_monsters, minutes)
+    apply_creature_kills(creature, clean_monsters, kills)
+    generated = side_note(creature, clean_monsters, minutes)
+    if typed and typed not in previous_notes and typed != generated:
+        note = typed
+    else:
+        note = generated
     images = body.get("images") or []
     if not isinstance(images, list):
         images = []
@@ -513,7 +555,7 @@ def clean_run(body):
     return {
         "creature": creature,
         "difficulty": (body.get("difficulty") or "").strip() or None,
-        "kills": number(body.get("kills"), 0),
+        "kills": kills,
         "kills_required": kills_required,
         "kills_done": kills_done,
         "minutes": minutes,
